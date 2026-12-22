@@ -1,5 +1,11 @@
 {
   "name": "feeder-frenzy",
+  // Plain HTML site: nothing to install or build, Amplify serves public/ as-is.
+  "deploy": {
+    "install": "true",
+    "build": "true",
+    "output_directory": "public"
+  },
   "env": {
     "production": {},
     "preview": {}
