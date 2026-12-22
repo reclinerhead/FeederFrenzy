@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feeder Frenzy</title>
+<meta name="description" content="A small game about feeding backyard birds the food they like before they fly off.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=6">
+</head>
+<body>
+<main class="yard">
+  <header class="tally">
+    <h1>Feeder Frenzy</h1>
+    <dl>
+      <div><dt>Level</dt><dd id="level">1</dd></div>
+      <div><dt>Score</dt><dd id="score">0</dd></div>
+      <div><dt>Streak</dt><dd id="streak">0</dd></div>
+      <div><dt>Left hungry</dt><dd id="hungry" aria-label="0 of 3"><i></i><i></i><i></i></dd></div>
+    </dl>
+  </header>
+
+  <section class="scene" aria-label="The feeder">
+    <p class="levelup plaque" id="levelup" aria-hidden="true"></p>
+    <div class="perches" id="perches">
+      <div class="perch"></div><div class="perch"></div><div class="perch"></div><div class="perch"></div>
+    </div>
+    <div class="rail"></div>
+    <div class="post"></div>
+    <div class="snow"></div>
+  </section>
+
+  <p class="status" id="status" role="status" aria-live="polite">Birds are on their way.</p>
+
+  <div class="tray" id="tray" role="group" aria-label="Bird food"></div>
+</main>
+
+<div class="sheet" id="sheet">
+  <div class="sheet-body">
+    <h2 id="sheet-title">Feeder Frenzy</h2>
+    <p id="sheet-text">Birds land on the feeder wanting one kind of food. Pick the food a waiting bird eats before it gives up and flies off; the quicker you feed it, the more points you get. New visitors show you what they want; after that you have to remember.</p>
+    <p class="sheet-score" id="sheet-score" hidden></p>
+    <button class="go" id="go" type="button">Fill the feeder</button>
+    <p class="sheet-note">Tap a food, or press keys 1 to 5. Every 250 points your bird expertise goes up a level: the birds get a little quicker and a rarer species starts visiting. The game pauses while you meet them. Three hungry birds and the day is over.</p>
+  </div>
+</div>
+<div class="pause" id="pause" hidden>
+  <div class="plaque" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <strong id="pause-title"></strong>
+    <span class="unlocks-label" id="pause-label"></span>
+    <div class="unlocks" id="pause-birds"></div>
+    <button class="go" id="resume" type="button">Keep feeding</button>
+    <p class="pause-note">The game is paused.</p>
+  </div>
+</div>
+<script src="game.js?v=6"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "feeder-frenzy",
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}
