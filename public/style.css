@@ -19,6 +19,7 @@ body {
   overflow: hidden;
 }
 .yard {
+  position: relative; isolation: isolate;   /* the birds' canvas stays under the sheets */
   height: 100dvh;
   display: grid;
   grid-template-rows: auto 1fr auto auto;
@@ -65,18 +66,27 @@ body {
 .post { width: clamp(16px, 2.2vw, 26px); flex: 0 0 clamp(70px, 16vh, 150px); margin: 0 auto; background: var(--wood-dark); }
 .snow { flex: 0 0 clamp(14px, 4vh, 40px); background: var(--snow); border-radius: 60% 60% 0 0 / 100% 100% 0 0; margin-top: -8px; }
 
+/* the 3D birds: one canvas over the whole yard, so they can fly in from its edges */
+.flock { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+
 /* bird */
 .bird {
   position: relative; width: var(--bird); height: var(--bird);
-  transition: transform .65s cubic-bezier(.2,.7,.2,1), opacity .3s;
+  transition: transform var(--fly, .65s) cubic-bezier(.3,.6,.4,1), opacity .3s;
 }
 .bird svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .bird.flip svg { transform: scaleX(-1); }
 .bird.away { transform: translate(var(--fx, 60vw), -70vh) scale(.6); opacity: 0; }
 .bird.fed svg { animation: hop .35s ease-out; }
 @keyframes hop { 40% { translate: 0 -14%; } }
+.bird.modelled { transition: none; }
+.bird.modelled.away { transform: none; opacity: 1; }
+/* clear of a crest */
+.bird.modelled .want { bottom: 106%; }
+.bird .tag { transition: opacity .2s; }
+.bird.flying .tag, .bird.gone .tag { opacity: 0; }
 .want {
-  position: absolute; left: 50%; bottom: 92%; translate: -50% 0;
+  position: absolute; z-index: 2; left: 50%; bottom: 92%; translate: -50% 0;
   width: 46%; aspect-ratio: 1; padding: 9%;
   background: var(--snow); border: 2px solid var(--ink); border-radius: 50%;
   opacity: 0; scale: .6; transition: opacity .2s, scale .2s;
@@ -137,7 +147,7 @@ body {
   display: flex; align-items: center; gap: .6rem; text-align: left;
   background: var(--snow); color: var(--ink); border-radius: 3px; padding: .4rem .9rem .4rem .5rem;
 }
-.unlock > svg { width: clamp(56px, 9vw, 92px); height: auto; flex: none; overflow: visible; }
+.unlock > svg, .unlock > img { width: clamp(56px, 9vw, 92px); height: auto; flex: none; overflow: visible; }
 .unlock b { display: block; font-size: clamp(.95rem, 1.8vw, 1.2rem); line-height: 1.2; }
 .unlock small { display: flex; align-items: center; gap: .3rem; font-size: clamp(.82rem, 1.5vw, 1rem); color: #48605f; }
 .unlock small svg { width: 1.3em; height: 1.3em; flex: none; }
@@ -203,7 +213,8 @@ body {
   .tag { max-width: 23vw; padding: .2em .35em .35em; }
 }
 @media (max-height: 520px) {
-  :root { --bird: clamp(64px, 26vh, 130px); }
+  :root { --bird: clamp(64px, 21vh, 130px); }
+  .bird.modelled .want { bottom: 90%; }
   .post { flex-basis: 40px; }
   .levelup { top: 0; }
   .plaque strong, p.plaque { font-size: 1.15rem; }
@@ -211,7 +222,7 @@ body {
   .pause .plaque { padding: .5rem .8rem; }
   .unlocks-label { margin: 0 0 .3rem; }
   .unlock { padding: .2rem .7rem .2rem .4rem; }
-  .unlock > svg { width: 44px; }
+  .unlock > svg, .unlock > img { width: 44px; }
   .pause .go { margin-top: .5rem; padding: .5em 1.2em; }
   .pause-note { display: none; }
 }

@@ -13,36 +13,39 @@
   // Each bird's favourite at a feeder. Real birds eat more than one thing;
   // these are the classic pairings. `level` is the bird expertise level at
   // which the species starts visiting, so rarer birds are unlocked by levelling up.
+  // `sci` finds the species' 3D bird (birds3d/README.md); the colours are for the
+  // drawing shown where 3D is not available.
   const BIRDS = [
-    { key: 'cardinal', name: 'Northern cardinal', food: 'sunflower', level: 1,
+    { key: 'cardinal', name: 'Northern cardinal', sci: 'Cardinalis cardinalis', food: 'sunflower', level: 1,
       body: '#c2312b', belly: '#d2503f', wing: '#9a2420', beak: '#e8792b', crest: '#c2312b', mask: true },
-    { key: 'goldfinch', name: 'American goldfinch', food: 'nyjer', level: 1,
+    { key: 'goldfinch', name: 'American goldfinch', sci: 'Spinus tristis', food: 'nyjer', level: 1,
       body: '#e6bb2e', belly: '#f1d35a', wing: '#1f1f1f', beak: '#e89a4a', cap: '#1f1f1f', bar: true },
-    { key: 'downy', name: 'Downy woodpecker', food: 'suet', level: 1,
+    { key: 'downy', name: 'Downy woodpecker', sci: 'Dryobates pubescens', food: 'suet', level: 1,
       body: '#2a2a2a', belly: '#f4f1ea', wing: '#1e1e1e', beak: '#3a3a3a', head: '#f4f1ea', cap: '#1e1e1e', nape: '#c62f2a', spots: true, longBeak: true },
-    { key: 'bluejay', name: 'Blue jay', food: 'peanuts', level: 2,
+    { key: 'bluejay', name: 'Blue jay', sci: 'Cyanocitta cristata', food: 'peanuts', level: 2,
       body: '#3f78c2', belly: '#e9eef2', wing: '#2c5fa8', beak: '#222', crest: '#3f78c2', necklace: true, bar: true },
-    { key: 'housefinch', name: 'House finch', food: 'sunflower', level: 2,
+    { key: 'housefinch', name: 'House finch', sci: 'Haemorhous mexicanus', food: 'sunflower', level: 2,
       body: '#8b7762', belly: '#e3d9c8', wing: '#6d5c4a', beak: '#b9a48e', head: '#c9423c', breast: '#c9423c', streaks: true, bar: true },
-    { key: 'junco', name: 'Dark-eyed junco', food: 'millet', level: 3,
+    { key: 'junco', name: 'Dark-eyed junco', sci: 'Junco hyemalis', food: 'millet', level: 3,
       body: '#5b6168', belly: '#f1efea', wing: '#4a4f55', beak: '#e9b7a8' },
-    { key: 'chickadee', name: 'Black-capped chickadee', food: 'sunflower', level: 4,
+    { key: 'chickadee', name: 'Black-capped chickadee', sci: 'Poecile atricapillus', food: 'sunflower', level: 4,
       body: '#9aa3a6', belly: '#efe7d6', wing: '#6f787c', beak: '#2a2a2a', head: '#ffffff', cap: '#1c1c1c', bib: true },
-    { key: 'nuthatch', name: 'White-breasted nuthatch', food: 'suet', level: 4,
+    { key: 'nuthatch', name: 'White-breasted nuthatch', sci: 'Sitta carolinensis', food: 'suet', level: 4,
       body: '#5f7f9c', belly: '#f6f4ee', wing: '#4b6a86', beak: '#30363b', head: '#f6f4ee', cap: '#1c1c1c', flank: '#b9744a', longBeak: true },
-    { key: 'dove', name: 'Mourning dove', food: 'millet', level: 5,
+    { key: 'dove', name: 'Mourning dove', sci: 'Zenaida macroura', food: 'millet', level: 5,
       body: '#b9a48c', belly: '#cdb9a2', wing: '#9c8870', beak: '#333', spots: true, longTail: true },
-    { key: 'titmouse', name: 'Tufted titmouse', food: 'peanuts', level: 6,
+    { key: 'titmouse', name: 'Tufted titmouse', sci: 'Baeolophus bicolor', food: 'peanuts', level: 6,
       body: '#8e99a3', belly: '#eee9e0', wing: '#77828c', beak: '#222', crest: '#8e99a3', flank: '#e2a878' },
-    { key: 'redbellied', name: 'Red-bellied woodpecker', food: 'peanuts', level: 6,
+    { key: 'redbellied', name: 'Red-bellied woodpecker', sci: 'Melanerpes carolinus', food: 'peanuts', level: 6,
       body: '#cfc3ab', belly: '#e6dcc6', wing: '#262626', beak: '#3a3a3a', head: '#e0d6c0', cap: '#d6402c', nape: '#d6402c', spots: true, bar: true, longBeak: true },
-    { key: 'bunting', name: 'Indigo bunting', food: 'nyjer', level: 7,
+    { key: 'bunting', name: 'Indigo bunting', sci: 'Passerina cyanea', food: 'nyjer', level: 7,
       body: '#2f4fb8', belly: '#4467cf', wing: '#22377f', beak: '#c3c9cf' },
-    { key: 'grosbeak', name: 'Rose-breasted grosbeak', food: 'sunflower', level: 8,
+    { key: 'grosbeak', name: 'Rose-breasted grosbeak', sci: 'Pheucticus ludovicianus', food: 'sunflower', level: 8,
       body: '#1e1e1e', belly: '#f5f2ea', wing: '#1e1e1e', beak: '#eadfca', breast: '#d5304c', bar: true, ring: true },
   ];
 
   const MAX_HUNGRY = 3;
+  const BIRDS_VERSION = 1;      // raise it when birds3d.js or the models change
   const BEST_KEY = 'feeder-frenzy-best';
 
   // ---------- drawing ----------
@@ -112,6 +115,9 @@
   const gapFor = lvl => lvl <= WARMUP_GAP.length                      // seconds between arrivals
     ? WARMUP_GAP[lvl - 1] : Math.max(0.8, 2.6 * 0.9 ** (lvl - 5));
   const perchesFor = lvl => WARMUP_PERCHES[lvl - 1] || 4;              // birds on the feeder at once
+  // How long a bird is in the air on its way in. Its patience only starts to
+  // run out once it lands, so this is time to spot it and get the food ready.
+  const flightFor = lvl => Math.max(1.8, 3.2 - 0.2 * (lvl - 1));
   // `left` is the share of the bird's patience remaining: an instant feed is
   // worth 25 before the streak bonus, a last-moment one 5.
   const pointsFor = (left, streak) => Math.round((5 + 20 * left) * (1 + Math.min(streak, 10) * 0.1));
@@ -125,10 +131,32 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let playing = false, paused = false, resumeAt = 0, score = 0, level = 1, streak = 0, fed = 0, hungry = 0;
-  let nextArrival = 0, last = 0, lastKey = '';
+  let nextArrival = 0, holdFor = 0, last = 0, lastKey = '';
   let seen = {};          // species key -> visits so far
   let slots = [null, null, null, null];
   let queue = [];         // newly unlocked species, due to arrive next
+
+  // The 3D birds, once they have loaded; null means the drawings are used.
+  let flock = null, flockLoading = true;
+  const portrait = b => {
+    const src = flock && flock.portrait(b.sci);
+    return src ? '<img src="' + src + '" alt="">' : birdSvg(b);
+  };
+
+  async function loadFlock() {
+    try {
+      const { createFlock } = await import('./birds3d.js?v=' + BIRDS_VERSION);
+      const made = createFlock($('flock'), perches, reduced);
+      // The first visitors, then the rest in the order they are unlocked.
+      await Promise.all(visiting(1).map(b => made.load(b.sci)));
+      flock = made;
+      flockLoading = false;
+      for (const b of BIRDS) if (b.level > 1) await made.load(b.sci);
+    } catch (e) {
+      console.warn('No 3D birds here, using the drawings.', e);
+    }
+    flockLoading = false;
+  }
 
   const foodName = key => FOODS.find(f => f.key === key).name.toLowerCase();
   const say = text => { $('status').textContent = text; };
@@ -158,29 +186,43 @@
     const free = slots.map((s, i) => (s ? -1 : i)).filter(i => i >= 0);
     if (!free.length || slots.length - free.length >= perchesFor(level)) return;
     const slot = free[Math.floor(Math.random() * free.length)];
-    let pool = visiting(level);
+    // Leave out a species still loading, or with all its 3D birds out already.
+    const can = b => !flock || ['ready', 'failed'].includes(flock.state(b.sci));
+    let pool = visiting(level).filter(can);
     if (pool.length > 1) pool = pool.filter(b => b.key !== lastKey);
-    const species = queue.shift() || pool[Math.floor(Math.random() * pool.length)];
+    const due = queue.findIndex(can);
+    const species = due >= 0 ? queue.splice(due, 1)[0] : pool[Math.floor(Math.random() * pool.length)];
+    if (!species) return;
     lastKey = species.key;
     seen[species.key] = (seen[species.key] || 0) + 1;
 
+    const fly = flightFor(level);
+    const model = flock && flock.state(species.sci) === 'ready' ? flock.arrive(species.sci, slot, fly) : null;
     const el = document.createElement('div');
-    el.className = 'bird away' + (slot < 2 ? '' : ' flip');
+    el.className = 'bird flying away' + (slot < 2 ? '' : ' flip') + (model ? ' modelled' : '');
+    el.style.setProperty('--fly', fly + 's');
     el.style.setProperty('--fx', (slot < 2 ? -60 : 60) + 'vw');
-    el.innerHTML = '<div class="want">' + foodSvg(species.food) + '</div>' + birdSvg(species) +
+    el.innerHTML = '<div class="want">' + foodSvg(species.food) + '</div>' + (model ? '' : birdSvg(species)) +
       '<div class="tag">' + species.name + '<span class="patience"><b></b></span></div>';
     perches[slot].appendChild(el);
     void el.offsetWidth;                 // start the fly-in transition
     el.classList.remove('away');
 
     const wait = patienceFor(level);
-    const bird = { species, el, wait, left: wait, isNew: seen[species.key] <= 2, bar: el.querySelector('b') };
-    if (bird.isNew) el.classList.add('hint');
+    const bird = { species, el, model, fly, wait, left: wait, early: false, isNew: seen[species.key] <= 2, bar: el.querySelector('b') };
     slots[slot] = bird;
-    if (seen[species.key] === 1) say('A ' + species.name.toLowerCase() + ' has turned up. It wants ' + foodName(species.food) + '.');
+    if (seen[species.key] === 1) say((/^[aeiou]/i.test(species.name) ? 'An ' : 'A ') + species.name.toLowerCase() + ' is flying in. It wants ' + foodName(species.food) + '.');
   }
 
-// The level-up notice. A level that unlocks species pauses the game and
+  function land(slot) {
+    const bird = slots[slot];
+    bird.fly = 0;
+    bird.el.classList.remove('flying');
+    if (bird.early) { feed(slot); return; }
+    if (bird.isNew) bird.el.classList.add('hint');
+  }
+
+  // The level-up notice. A level that unlocks species pauses the game and
   // shows a card for each one until the player continues; a level with nothing
   // new is a brief notice over the running game.
   function announce(lvl, fresh) {
@@ -192,7 +234,7 @@
     }
     $('pause-title').textContent = 'Bird expertise level ' + lvl;
     $('pause-label').textContent = fresh.length === 1 ? 'New visitor' : 'New visitors';
-    $('pause-birds').innerHTML = fresh.map(b => '<div class="unlock">' + birdSvg(b) + '<span><b>' + b.name + '</b><small>' +
+    $('pause-birds').innerHTML = fresh.map(b => '<div class="unlock">' + portrait(b) + '<span><b>' + b.name + '</b><small>' +
       foodSvg(b.food) + 'eats ' + foodName(b.food) + '</small></span></div>').join('');
     paused = true;
     resumeAt = performance.now() + 400;      // a tap meant for the food tray can't close it
@@ -216,6 +258,14 @@
     slots[slot] = null;
     const el = bird.el;
     el.classList.remove('hint', 'fretting');
+    if (bird.model) {
+      el.classList.add('gone');          // the tag fades; the flock flies the bird
+      flock.fret(bird.model, false);
+      flock.leave(bird.model, wasFed);
+      setTimeout(() => el.remove(), 400);
+      return;
+    }
+    el.style.removeProperty('--fly');
     const go = () => {
       el.style.setProperty('--fx', (Math.random() < 0.5 ? -70 : 70) + 'vw');
       el.classList.add('away');
@@ -229,11 +279,17 @@
     btn.classList.add('pressed');
     setTimeout(() => btn.classList.remove('pressed'), 110);
 
-    // Feed the bird that has been waiting longest among those that eat this.
+    // Feed the bird that has been waiting longest among those that eat this;
+    // failing that, have it ready for the next one to land.
     let pick = -1;
     slots.forEach((b, i) => {
-      if (b && b.species.food === food && (pick < 0 || b.left < slots[pick].left)) pick = i;
+      if (!b || b.early || b.species.food !== food) return;
+      const p = slots[pick];
+      if (!p || (b.fly ? p.fly && b.fly < p.fly : p.fly || b.left < p.left)) pick = i;
     });
+
+    // A second tap of food already put out for a bird in the air costs nothing.
+    if (pick < 0 && slots.some(b => b && b.early && b.species.food === food)) return;
 
     if (pick < 0) {
       streak = 0;
@@ -242,6 +298,15 @@
       paint();
       return;
     }
+    if (slots[pick].fly) {
+      slots[pick].early = true;
+      say(FOODS.find(f => f.key === food).name + ' ready for the ' + slots[pick].species.name.toLowerCase() + '.');
+      return;
+    }
+    feed(pick);
+  }
+
+  function feed(pick) {
     const bird = slots[pick];
     streak += 1;
     fed += 1;
@@ -266,11 +331,29 @@
 
   // ---------- loop ----------
 
+  // One loop for the game and the 3D birds. It outlives the game by a moment,
+  // while the last birds leave.
+  let looping = false;
+  function run() {
+    last = performance.now();
+    if (!looping) { looping = true; requestAnimationFrame(tick); }
+  }
+
   function tick(now) {
-    if (!playing) return;
-    const dt = Math.min(0.1, (now - last) / 1000);   // a hidden tab doesn't cost the player birds
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));   // a hidden tab doesn't cost the player birds
     last = now;
-    if (paused) { requestAnimationFrame(tick); return; }
+    if (!paused) {
+      if (playing) play(dt);
+      if (flock) flock.step(dt);
+    }
+    looping = playing || !!(flock && flock.leaving);
+    if (looping) requestAnimationFrame(tick);
+  }
+
+  function play(dt) {
+    // Hold the first arrival for the 3D birds, but not for ever.
+    holdFor -= dt;
+    if (flockLoading && holdFor > 0) return;
 
     nextArrival -= dt;
     if (nextArrival <= 0) {
@@ -279,11 +362,17 @@
     }
 
     slots.forEach((bird, i) => {
-      if (!bird) return;
+      if (!bird || !playing) return;
+      if (bird.fly) {
+        bird.fly -= dt;
+        if (bird.fly <= 0) land(i);
+        return;
+      }
       bird.left -= dt;
       const frac = Math.max(0, bird.left / bird.wait);
       bird.bar.style.transform = 'scaleX(' + frac.toFixed(3) + ')';
       bird.el.classList.toggle('fretting', frac < 0.3);
+      if (bird.model) flock.fret(bird.model, frac < 0.3);
       if (!bird.isNew) bird.el.classList.toggle('hint', frac < 0.45);
       if (bird.left <= 0) {
         hungry += 1;
@@ -294,27 +383,27 @@
         if (hungry >= MAX_HUNGRY) end();
       }
     });
-    if (playing) requestAnimationFrame(tick);
   }
 
   function start() {
-    slots.forEach((b, i) => b && depart(i, false));
+    if (flock) flock.clear();
     perches.forEach(p => p.replaceChildren());
     slots = [null, null, null, null];
     $('levelup').classList.remove('show');
     paused = false; document.body.classList.remove('paused'); $('pause').hidden = true;
     score = 0; level = 1; streak = 0; fed = 0; hungry = 0; seen = {}; lastKey = ''; queue = [];
     nextArrival = 0.6;
+    holdFor = 8;
     playing = true;
     $('sheet').hidden = true;
     say('Birds are on their way.');
     paint();
-    last = performance.now();
-    requestAnimationFrame(tick);
+    run();
   }
 
   function end() {
     playing = false;
+    slots.forEach((b, i) => depart(i, false));
     let best = 0;
     try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch (e) {}
     const isBest = score > best;
@@ -342,4 +431,5 @@
   document.addEventListener('visibilitychange', () => { last = performance.now(); });
 
   paint();
+  loadFlock();
 })();
