@@ -45,7 +45,7 @@
   ];
 
   const MAX_HUNGRY = 3;
-  const BIRDS_VERSION = 1;      // raise it when birds3d.js or the models change
+  const BIRDS_VERSION = 2;      // raise it when birds3d.js or the models change
   const BEST_KEY = 'feeder-frenzy-best';
 
   // ---------- drawing ----------
@@ -261,7 +261,7 @@
     if (bird.model) {
       el.classList.add('gone');          // the tag fades; the flock flies the bird
       flock.fret(bird.model, false);
-      flock.leave(bird.model, wasFed);
+      flock.leave(bird.model, wasFed ? bird.species.food : null);
       setTimeout(() => el.remove(), 400);
       return;
     }
@@ -271,7 +271,11 @@
       el.classList.add('away');
       setTimeout(() => el.remove(), reduced ? 320 : 700);
     };
-    if (wasFed) { el.classList.add('fed'); setTimeout(go, 360); } else go();
+    if (!wasFed) { go(); return; }
+    // The food drops in front of it, it pecks, and then it goes.
+    el.insertAdjacentHTML('beforeend', '<div class="morsel">' + foodSvg(bird.species.food) + '</div>');
+    el.classList.add('fed');
+    setTimeout(go, 900);
   }
 
   function serve(food, btn) {
@@ -344,8 +348,8 @@
     last = now;
     if (!paused) {
       if (playing) play(dt);
-      if (flock) flock.step(dt);
     }
+    if (flock) flock.step(dt, paused);
     looping = playing || !!(flock && flock.leaving);
     if (looping) requestAnimationFrame(tick);
   }
