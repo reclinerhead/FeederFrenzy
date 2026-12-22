@@ -77,8 +77,18 @@ body {
 .bird svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .bird.flip svg { transform: scaleX(-1); }
 .bird.away { transform: translate(var(--fx, 60vw), -70vh) scale(.6); opacity: 0; }
-.bird.fed svg { animation: hop .35s ease-out; }
-@keyframes hop { 40% { translate: 0 -14%; } }
+.bird.fed > svg { animation: peck .4s .35s ease-in-out; transform-origin: 50% 90%; }
+@keyframes peck { 50% { rotate: var(--lean, 22deg); } }
+.bird.flip { --lean: -22deg; }
+.morsel { position: absolute; left: 92%; bottom: 0; width: 26%; aspect-ratio: 1; animation: morsel .75s ease-in both; }
+.bird.flip .morsel { left: auto; right: 92%; }
+@keyframes morsel {
+  0% { translate: 0 -260%; opacity: 0; }
+  10% { opacity: 1; }
+  42% { translate: 0 0; }
+  80% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: .3; }
+}
 .bird.modelled { transition: none; }
 .bird.modelled.away { transform: none; opacity: 1; }
 /* clear of a crest */
@@ -229,7 +239,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .bird { transition: opacity .3s; }
   .bird.away { transform: none; }
-  .bird.fed svg, .bird.fretting svg, .food.spilled { animation: none; }
+  .bird.fed > svg, .bird.fretting svg, .food.spilled { animation: none; }
+  .morsel { animation: none; }
   .levelup.show { animation-name: levelup-fade; }
   .pause .plaque { animation: none; }
   @keyframes levelup-fade { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }

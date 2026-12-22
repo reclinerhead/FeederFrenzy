@@ -4,12 +4,20 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { BirdStage } from '@/components/birdStage';
-import { poseWing } from '@/components/feederStage';
+import { PECK_BODY, PECK_HEAD, poseWing } from '@/components/feederStage';
+import { woodpeckerPose } from '@/lib/woodpecker';
+import { FOODS } from './food.js';
 
 const TILT = 0.12;           // looked at from a little above, as in the aviary
 const BIRD_UNITS = 1.08;     // a perch's height, in the model's units
+const PERCH_YAW = 0.95;       // how a bird on its perch is turned, in the aviary
 const PER_SPECIES = 2;       // how many of one species can be out at once
-const EAT_S = 0.6;
+const DROP_FROM = 0.95;      // how far above the feeder the food appears, in the same units
+const DROP_S = 0.42;
+const AHEAD = 0.36;          // food lands this far beyond its peck, clear of its face...
+const HOP_S = 0.26;          // ...and it hops up to it in this long
+const EAT_S = 0.5;           // from the peck landing to taking off
+const CAGE_LEAN = 0.5;       // how far down it leans to a suet cage, against a seed
 const LEAVE_S = 1.3;
 const CARD = { w: 184, h: 148 };
 
@@ -67,7 +75,8 @@ export function createFlock(canvas, perches, still) {
 
   function place(bird) {
     const spot = spots[bird.slot];
-    bird.holder.position.set(spot.x, -spot.y, bird.leaving ? 400 : bird.slot * 10);
+    const { x, y } = bird.shift;
+    bird.holder.position.set(spot.x + x * px, -spot.y + y * px, bird.leaving ? 400 : bird.slot * 10);
     bird.holder.scale.setScalar(px);
   }
 
@@ -116,7 +125,44 @@ export function createFlock(canvas, perches, still) {
     holder.visible = false;
     holder.add(stage.spin);
     scene.add(holder);
-    return { sci, stage, holder, slot: 0, flight: null, leaving: null };
+    // Its peck can be made shallower, for food that stands up off the feeder.
+    let dip = 0;
+    const peck = stage.peck, bird = { sci, stage, holder, slot: 0, flight: null, leaving: null, lean: 1, shift: { x: 0, y: 0 } };
+    stage.peck = function (...args) {
+      stage.dip = dip;
+      const beak = peck.apply(stage, args);
+      dip = stage.dip;
+      stage.dip = dip * bird.lean;
+      return beak;
+    };
+    // The tip of the bill, on the head.
+    const bill = stage.parts.beakLower;
+    const box = new THREE.Box3();
+    bill.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); } });
+    bird.tip = new THREE.Vector3(0, box.max.y, box.max.z);
+    return bird;
+  }
+
+  const spot3 = new THREE.Vector3();
+  /** Where the bill's tip is now, in the holder's space. */
+  function billAt(bird) {
+    bird.holder.updateWorldMatrix(true, true);
+    return bird.holder.worldToLocal(bird.stage.parts.beakLower.localToWorld(spot3.copy(bird.tip)));
+  }
+
+  /** Where the bill meets its food: found by trying the peck. */
+  function reach(bird, dir, lean) {
+    const { stage } = bird, p = stage.parts;
+    const parts = [stage.root, p.body, p.head];
+    const kept = parts.map(o => o.rotation.clone()), y = p.body.position.y;
+    stage.root.rotation.set(0, dir * PERCH_YAW, 0);
+    p.body.rotation.x = -0.5 + (PECK_BODY + (woodpeckerPose(bird.sci)?.peck ?? 0)) * lean + (woodpeckerPose(bird.sci)?.body ?? 0);
+    p.head.rotation.set(0.42 + PECK_HEAD * lean + (woodpeckerPose(bird.sci)?.head ?? 0), 0, 0);
+    p.body.position.y = stage.bodyRestY - 0.05 * lean;
+    const at = billAt(bird).clone();
+    parts.forEach((o, i) => o.rotation.copy(kept[i]));
+    p.body.position.y = y;
+    return at;
   }
 
   async function load(sci) {
@@ -155,6 +201,12 @@ export function createFlock(canvas, perches, still) {
     const x = -dir * ((left ? spot.x : width - spot.x) / px + 1);
     const y = (spot.y / px) * (0.35 + Math.random() * 0.4);
     stage.arrive(left ? 'left' : 'right');
+    // No long wing stretches here: one would hold up its meal.
+    stage.wings = { out: false, until: null };
+    // Its last meal put these off.
+    stage.hopIn = 4 + Math.random() * 6;
+    stage.peckIn = 3 + Math.random() * 5;
+    stage.preenIn = 5 + Math.random() * 8;
     // Its own clock (1 s) is set each frame, so the wings keep their beat
     // while the way in takes as long as the game wants.
     stage.entrance = {
@@ -165,19 +217,126 @@ export function createFlock(canvas, perches, still) {
     return bird;
   }
 
-  function leave(bird, fed) {
+  // ---------- feeding ----------
+
+  function serve(bird, key) {
+    const { stage } = bird, food = FOODS[key];
+    // At the ends of the feeder it turns inward, so its food is not off the edge.
+    const dir = bird.slot === 0 ? 1 : bird.slot === perches.length - 1 ? -1 : stage.yawTo < 0 ? -1 : 1;
+    stage.yawTo = dir * PERCH_YAW;
+    stage.preenT = stage.peckT = -1;
+    stage.peckIn = stage.hopIn = stage.preenIn = 99;
+    bird.lean = food.cage ? CAGE_LEAN : 1;
+    const at = reach(bird, dir, bird.lean);
+    const whole = new THREE.Group();
+    whole.add(food.whole());
+    if (food.cage) {
+      whole.rotation.y = dir * -0.3;
+      at.x += dir * 0.17;
+    }
+    const ahead = food.cage ? 0 : dir * AHEAD;
+    whole.position.set(at.x + ahead, 0, at.z);
+    bird.holder.add(whole);
+    bird.meal = { t: 0, food, whole, x: at.x, ahead, dir, stage: 'drop', bite: null };
+    bird.fretting = false;
+    if (!still) { whole.position.y = DROP_FROM; return; }
+    stage.yaw = stage.yawTo;
+    stage.step(0);
+  }
+
+  /** The hop up to its food, `t` of the way through; true once it is there.
+   * The food stays put on the feeder while the bird's holder moves. */
+  function ahead(bird, t) {
+    const m = bird.meal;
+    bird.shift.x = m.ahead * smooth(t);
+    bird.shift.y = m.ahead && t > 0 && t < 1 ? Math.sin(t * Math.PI) * 0.09 : 0;
+    m.whole.position.x = m.x + m.ahead - bird.shift.x;
+    m.whole.position.y -= bird.shift.y;
+    place(bird);
+    return !m.ahead || t >= 1;
+  }
+
+  /** One frame of a meal; true once the bird is ready to go. */
+  function eat(bird, dt) {
+    const m = bird.meal, { stage } = bird;
+    m.t += dt;
+    if (still) return m.t > 0.9;
+    if (m.stage === 'drop') {
+      // Falls, and gives one small bounce.
+      const t = m.t / DROP_S;
+      const hop = t < 1 ? 0 : Math.max(0, 1 - ((t - 1.18) / 0.18) ** 2) * 0.05;
+      m.whole.position.y = t < 1 ? DROP_FROM * (1 - t * t) : hop;
+      if (!m.food.cage) m.whole.rotation.z = t < 1 ? (1 - t) * 1.6 * -m.dir : 0;
+      m.whole.scale.setScalar(smooth(t / 0.25));
+      const near = ahead(bird, (m.t - DROP_S * 0.85) / HOP_S);
+      stage.step(dt);
+      // Wait out the end of a hop or a landing: they cancel a peck.
+      if (t >= 1 && near && stage.hop >= 1 && stage.fold === 1) {
+        Object.assign(m, { stage: 'peck', t: 0, deep: 0 });
+        stage.peckT = 0;
+        stage.pecks = 1;
+      }
+      return false;
+    }
+    if (m.whole.position.y > 0) m.whole.position.y = Math.max(0, m.whole.position.y - dt * 0.4);
+    stage.step(dt);
+    if (m.stage === 'peck') {
+      const dip = stage.dip / bird.lean;
+      if ((dip > 0.75 && dip < m.deep) || m.t > 1) {
+        Object.assign(m, { stage: 'hold', t: 0, bite: new THREE.Group() });
+        const piece = m.food.bite();
+        m.bite.add(piece);
+        piece.position.set(0, 0, 0);
+        bird.holder.add(m.bite);
+        m.whole.visible = !!m.food.cage;
+        carry(bird);
+      }
+      m.deep = Math.max(m.deep, dip);
+      return false;
+    }
+    carry(bird);
+    return m.t > EAT_S;
+  }
+
+  /** The piece in its bill. Seeds go down as it straightens up; a crumb
+   * of suet is carried off. */
+  function carry(bird) {
+    const m = bird.meal;
+    if (!m?.bite) return;
+    m.bite.position.copy(billAt(bird));
+    m.bite.position.y = Math.max(m.bite.position.y, 0.06);   // not into the feeder
+    if (!m.food.cage) m.bite.scale.setScalar(Math.max(0.001, 1 - smooth((m.t - 0.22) / 0.25)));
+  }
+
+  function clearMeal(bird) {
+    if (!bird.meal) return;
+    for (const part of [bird.meal.whole, bird.meal.bite]) {
+      part?.removeFromParent();
+      part?.traverse(o => o.geometry?.dispose());
+    }
+    bird.meal = null;
+    bird.lean = 1;
+    bird.shift = { x: 0, y: 0 };
+  }
+
+  /** Send a bird off: after its food, if it was given any. */
+  function leave(bird, food) {
+    if (food) serve(bird, food);
+    bird.leaving = food ? { t: 0 } : takeOff(bird);
+  }
+
+  function takeOff(bird) {
     const { stage } = bird;
-    if (still) { bird.leaving = { t: 0, wait: 0.3 }; return; }
+    if (still) return { t: LEAVE_S };
     const midair = stage.entrance !== null;
     const pos = stage.root.position;
     const dir = midair ? stage.entrance.plan.dir : stage.yaw < 0 ? -1 : 1;
     bird.flight = null;
     stage.entrance = null;
-    stage.preenT = -1;
-    if (fed && !midair) { stage.peckT = 0; stage.pecks = 1; }
+    stage.preenT = stage.peckT = -1;
     const spot = spots[bird.slot];
-    bird.leaving = {
-      t: 0, wait: fed && !midair ? EAT_S : 0, dir, midair, fold: midair ? 0 : 1,
+    return {
+      t: 0, off: true, dir, midair,
       from: { x: pos.x, y: pos.y },
       by: { x: ((dir > 0 ? width - spot.x : spot.x) / px + 2) * dir, y: spot.y / px * 0.8 },
     };
@@ -212,23 +371,31 @@ export function createFlock(canvas, perches, still) {
   function retire(bird) {
     out.delete(bird);
     bird.holder.visible = false;
+    clearMeal(bird);
     bird.leaving = bird.flight = null;
     bird.stage.land();
   }
 
-  function step(dt) {
+  /** `held`: the game is paused, and only birds already fed carry on. */
+  function step(dt, held) {
     for (const bird of out) {
       const { stage, flight, leaving } = bird;
+      if (held && !leaving) continue;
       if (leaving) {
-        if (leaving.wait > 0) {
-          leaving.wait -= dt;
-          if (!still) stage.step(dt);
+        if (leaving.t >= LEAVE_S) { retire(bird); continue; }
+        if (!leaving.off) {
+          if (eat(bird, dt)) { bird.leaving = takeOff(bird); }
           continue;
         }
-        if (still || leaving.t >= LEAVE_S) { retire(bird); continue; }
         if (leaving.t === 0) place(bird);
         flyOff(bird, dt);
         leaving.t += dt;
+        if (bird.meal) {
+          carry(bird);
+          // The cage has done its job once the bird is on its way.
+          const { whole, food } = bird.meal;
+          if (food.cage) whole.scale.setScalar(Math.max(0.001, 1 - smooth((leaving.t - 0.25) / 0.3)));
+        }
       } else if (flight) {
         flight.t += dt;
         stage.entrance.t = along(flight.t / flight.seconds) - dt;
