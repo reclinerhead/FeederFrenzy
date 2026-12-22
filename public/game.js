@@ -237,6 +237,7 @@
     $('pause-birds').innerHTML = fresh.map(b => '<div class="unlock">' + portrait(b) + '<span><b>' + b.name + '</b><small>' +
       foodSvg(b.food) + 'eats ' + foodName(b.food) + '</small></span></div>').join('');
     paused = true;
+    Sounds.setMood('pause');
     resumeAt = performance.now() + 400;      // a tap meant for the food tray can't close it
     document.body.classList.add('paused');
     $('pause').hidden = false;
@@ -246,6 +247,8 @@
   function resume() {
     if (!paused || performance.now() < resumeAt) return;
     paused = false;
+    Sounds.play('tap');
+    Sounds.setMood('play');
     document.body.classList.remove('paused');
     $('pause').hidden = true;
     $('resume').blur();
@@ -276,6 +279,7 @@
 
   function serve(food, btn) {
     if (!playing || paused) return;
+    Sounds.play('tap');
     btn.classList.add('pressed');
     setTimeout(() => btn.classList.remove('pressed'), 110);
 
@@ -293,6 +297,7 @@
 
     if (pick < 0) {
       streak = 0;
+      Sounds.play('wrong');
       btn.classList.remove('spilled'); void btn.offsetWidth; btn.classList.add('spilled');
       say(slots.some(Boolean) ? 'Nobody on the feeder eats ' + foodName(food) + '. Streak lost.' : 'No birds yet. Wait for one to land.');
       paint();
@@ -300,6 +305,7 @@
     }
     if (slots[pick].fly) {
       slots[pick].early = true;
+      Sounds.play('ready');
       say(FOODS.find(f => f.key === food).name + ' ready for the ' + slots[pick].species.name.toLowerCase() + '.');
       return;
     }
@@ -310,6 +316,7 @@
     const bird = slots[pick];
     streak += 1;
     fed += 1;
+    Sounds.play('fed', streak);
     const quick = bird.left / bird.wait;
     const gained = pointsFor(quick, streak - 1);
     const fedText = bird.species.name + (quick > 0.75 ? ' fed quickly, +' : ' fed, +') + gained + '.';
@@ -319,6 +326,7 @@
       const fresh = BIRDS.filter(b => b.level > level && b.level <= reached);
       level = reached;
       queue.push(...fresh);
+      Sounds.play('levelUp', fresh.length > 0);
       say(fedText + ' Your bird expertise is now level ' + level + '.' +
         (fresh.length ? ' New visitors: ' + fresh.map(b => b.name.toLowerCase() + ', eats ' + foodName(b.food)).join('; ') + '.' : ''));
       announce(level, fresh);
@@ -380,7 +388,7 @@
         say('The ' + bird.species.name.toLowerCase() + ' gave up. It wanted ' + foodName(bird.species.food) + '.');
         depart(i, false);
         paint();
-        if (hungry >= MAX_HUNGRY) end();
+        if (hungry >= MAX_HUNGRY) end(); else Sounds.play('hungry');
       }
     });
   }
@@ -395,6 +403,8 @@
     nextArrival = 0.6;
     holdFor = 8;
     playing = true;
+    Sounds.play('tap');
+    Sounds.setMood('play');
     $('sheet').hidden = true;
     say('Birds are on their way.');
     paint();
@@ -408,6 +418,8 @@
     try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch (e) {}
     const isBest = score > best;
     if (isBest) { try { localStorage.setItem(BEST_KEY, String(score)); } catch (e) {} }
+    Sounds.play('over', isBest);
+    Sounds.setMood('off');
     $('sheet-title').textContent = 'The feeder is empty';
     $('sheet-text').textContent = 'You reached bird expertise level ' + level + ' and fed ' + fed + (fed === 1 ? ' bird' : ' birds') + ' before three went hungry.';
     const s = $('sheet-score');
@@ -417,11 +429,23 @@
     setTimeout(() => { $('sheet').hidden = false; $('go').focus(); }, 700);
   }
 
+  function toggleSound() {
+    Sounds.setMuted(!Sounds.muted);
+    Sounds.play('tap');
+    paintSound();
+  }
+  function paintSound() {
+    $('sound').setAttribute('aria-pressed', String(!Sounds.muted));
+    $('sound').title = Sounds.muted ? 'Turn sound on (M)' : 'Turn sound off (M)';
+  }
+
+  $('sound').addEventListener('click', toggleSound);
   $('go').addEventListener('click', start);
   $('resume').addEventListener('click', resume);
   document.addEventListener('keydown', e => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (paused && e.key === 'Escape') { resume(); return; }
+    if (e.key === 'm' || e.key === 'M') { toggleSound(); return; }
     const n = Number(e.key);
     if (playing && n >= 1 && n <= FOODS.length) {
       e.preventDefault();
@@ -431,5 +455,6 @@
   document.addEventListener('visibilitychange', () => { last = performance.now(); });
 
   paint();
+  paintSound();
   loadFlock();
 })();

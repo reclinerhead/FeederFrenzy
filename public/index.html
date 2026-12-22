@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <main class="yard">
@@ -20,6 +20,9 @@
       <div><dt>Streak</dt><dd id="streak">0</dd></div>
       <div><dt>Left hungry</dt><dd id="hungry" aria-label="0 of 3"><i></i><i></i><i></i></dd></div>
     </dl>
+    <button class="sound" id="sound" type="button" aria-label="Sound" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4.5v-15L7 9z" fill="currentColor"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.8a9 9 0 0 1 0 12.4"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
   </header>
 
   <section class="scene" aria-label="The feeder">
@@ -44,7 +47,7 @@
     <p id="sheet-text">Birds land on the feeder wanting one kind of food. Pick the food a waiting bird eats before it gives up and flies off; the quicker you feed it, the more points you get. The clock starts when a bird lands, so watch who is flying in. New visitors show you what they want; after that you have to remember.</p>
     <p class="sheet-score" id="sheet-score" hidden></p>
     <button class="go" id="go" type="button">Fill the feeder</button>
-    <p class="sheet-note">Tap a food, or press keys 1 to 5. Every 250 points your bird expertise goes up a level: the birds get a little quicker and a rarer species starts visiting. The game pauses while you meet them. Three hungry birds and the day is over.</p>
+    <p class="sheet-note">Tap a food, or press keys 1 to 5. The speaker button (or M) turns the sound off. Every 250 points your bird expertise goes up a level: the birds get a little quicker and a rarer species starts visiting. The game pauses while you meet them. Three hungry birds and the day is over.</p>
   </div>
 </div>
 <div class="pause" id="pause" hidden>
@@ -56,6 +59,7 @@
     <p class="pause-note">The game is paused.</p>
   </div>
 </div>
-<script src="game.js?v=8"></script>
+<script src="sounds.js?v=1"></script>
+<script src="game.js?v=10"></script>
 </body>
 </html>
