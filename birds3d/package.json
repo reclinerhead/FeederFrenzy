@@ -1,0 +1,12 @@
+{
+  "name": "feeder-frenzy-birds",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0",
+    "three": "^0.187.0"
+  }
+}
