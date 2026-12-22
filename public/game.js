@@ -99,11 +99,19 @@
   // ---------- pure rules ----------
 
   // Pace is set by bird expertise level, which goes up every LEVEL_POINTS
-  // points. Level 1 is the slow pace; each level after is about 10% quicker.
+  // points. Levels 1-4 are a warm-up: birds are patient, arrive slowly and
+  // fewer perches are used, so a new player can find their feet. From level 5
+  // the frenzy starts and each level is about 10% quicker, down to a floor.
   const LEVEL_POINTS = 250;
   const levelFor = points => Math.floor(points / LEVEL_POINTS) + 1;
-  const patienceFor = lvl => Math.max(3.5, 10 * 0.9 ** (lvl - 1));     // seconds a bird waits
-  const gapFor = lvl => Math.max(0.8, 2.6 * 0.9 ** (lvl - 1));         // seconds between arrivals
+  const WARMUP_PATIENCE = [18, 15, 12.5, 10.5];                        // levels 1-4
+  const WARMUP_GAP = [5, 4.2, 3.5, 3];
+  const WARMUP_PERCHES = [2, 2, 3, 4];
+  const patienceFor = lvl => lvl <= WARMUP_PATIENCE.length            // seconds a bird waits
+    ? WARMUP_PATIENCE[lvl - 1] : Math.max(3.5, 9 * 0.9 ** (lvl - 5));
+  const gapFor = lvl => lvl <= WARMUP_GAP.length                      // seconds between arrivals
+    ? WARMUP_GAP[lvl - 1] : Math.max(0.8, 2.6 * 0.9 ** (lvl - 5));
+  const perchesFor = lvl => WARMUP_PERCHES[lvl - 1] || 4;              // birds on the feeder at once
   // `left` is the share of the bird's patience remaining: an instant feed is
   // worth 25 before the streak bonus, a last-moment one 5.
   const pointsFor = (left, streak) => Math.round((5 + 20 * left) * (1 + Math.min(streak, 10) * 0.1));
@@ -148,7 +156,7 @@
 
   function arrive() {
     const free = slots.map((s, i) => (s ? -1 : i)).filter(i => i >= 0);
-    if (!free.length) return;
+    if (!free.length || slots.length - free.length >= perchesFor(level)) return;
     const slot = free[Math.floor(Math.random() * free.length)];
     let pool = visiting(level);
     if (pool.length > 1) pool = pool.filter(b => b.key !== lastKey);
